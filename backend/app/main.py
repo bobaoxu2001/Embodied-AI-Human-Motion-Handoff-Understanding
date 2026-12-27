@@ -12,16 +12,17 @@ Demo mode is the default: results are deterministic and require no ML stack
 """
 
 import secrets
+from functools import lru_cache
 from typing import Dict, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__, demo, runtime
+from .analysis_store import AnalysisStore
 from .pipeline import build_pipeline
 from .streaming import stream_endpoint
 from .schemas import (
-    AnalysisMeta,
     AnalysisResponse,
     HealthResponse,
     InferenceResult,
@@ -43,15 +44,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# In-memory analysis store. Fine for an MVP/demo; swap for Redis/DB in production.
-_ANALYSES: Dict[str, AnalysisMeta] = {}
+app.state.analyses = AnalysisStore()
 
-# Build the (demo) pipeline once at startup so the wiring is exercised.
-PIPELINE = build_pipeline(demo=runtime.demo_mode())
+
+@lru_cache(maxsize=1)
+def _pipeline():
+    return build_pipeline(demo=runtime.demo_mode())
 
 
 def _new_id() -> str:
-    return "clp_" + secrets.token_hex(3)
+    return "clp_" + secrets.token_hex(16)
 
 
 @app.get("/api/health", response_model=HealthResponse)
@@ -82,10 +84,10 @@ async def analyze_video(
 
     source = "demo-clip"
     if file is not None:
-        # Drain the upload so the client's POST completes; bytes are discarded in
-        # demo mode (no decode). This keeps the request/response cycle realistic.
-        _ = await file.read()
+        # Multipart parsing already spooled the upload. In demo mode there is
+        # no decoder, so a second full in-memory copy serves no purpose.
         source = file.filename or "uploaded-clip"
+        await file.close()
 
     analysis_id = _new_id()
     response = demo.build_analysis(
@@ -94,13 +96,13 @@ async def analyze_video(
         demo_mode=is_demo,
         device=runtime.device(),
     )
-    _ANALYSES[analysis_id] = response.meta
+    app.state.analyses.put(response.meta)
     return response
 
 
 @app.get("/api/analysis/{analysis_id}", response_model=AnalysisResponse)
 def get_analysis(analysis_id: str) -> AnalysisResponse:
-    meta = _ANALYSES.get(analysis_id)
+    meta = app.state.analyses.get(analysis_id)
     if meta is None:
         raise HTTPException(status_code=404, detail="analysis not found")
     return AnalysisResponse(
@@ -114,7 +116,7 @@ def get_analysis(analysis_id: str) -> AnalysisResponse:
 
 @app.get("/api/analysis/{analysis_id}/frames/{n}", response_model=InferenceResult)
 def get_frame(analysis_id: str, n: int) -> InferenceResult:
-    meta = _ANALYSES.get(analysis_id)
+    meta = app.state.analyses.get(analysis_id)
     if meta is None:
         raise HTTPException(status_code=404, detail="analysis not found")
     if n < 0 or n >= demo.TOTAL_FRAMES:
@@ -138,7 +140,7 @@ def model_meta() -> ModelMetaResponse:
             "action_top1": 0.845,
         },
         architecture=[
-            {"stage": s.name, "model": s.model_name} for s in PIPELINE
+            {"stage": s.name, "model": s.model_name} for s in _pipeline()
         ],
         latency_ms=[
             {"stage": "pose_extraction", "ms": 13.2},

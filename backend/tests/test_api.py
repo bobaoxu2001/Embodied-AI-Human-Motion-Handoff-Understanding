@@ -113,3 +113,23 @@ def test_model_card():
     names = {m["name"] for m in body["models"]}
     assert {"PoseLiftingNet", "ActionTCN", "TrajectoryGRU", "IntentMLP"} == names
     assert body["intended_use"] and body["out_of_scope"] and body["limitations"]
+
+
+def test_demo_handles_bounded_and_recent_reads_preserved(monkeypatch):
+    from app.analysis_store import AnalysisStore
+
+    monkeypatch.setattr(app.state, "analyses", AnalysisStore(capacity=2))
+
+    def upload():
+        result = client.post("/api/analyze-video", files={"file": ("clip.mp4", b"fixture")})
+        assert result.status_code == 200
+        meta = result.json()["meta"]
+        assert meta["source"] == "clip.mp4"
+        return meta["analysis_id"]
+
+    first, second = upload(), upload()
+    assert client.get(f"/api/analysis/{first}/frames/0").status_code == 200
+    third = upload()
+    assert client.get(f"/api/analysis/{first}").status_code == 200
+    assert client.get(f"/api/analysis/{second}").status_code == 404
+    assert client.get(f"/api/analysis/{third}").status_code == 200

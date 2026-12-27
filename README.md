@@ -144,6 +144,11 @@ onnxruntime automatically (`backend/app/pipeline/base.py`), `runtime.demo_mode()
 | `GET`  | `/api/model/card` | structured model card (per-model arch, training, limits) |
 | `WS`   | `/ws/stream` | realtime per-frame `InferenceResult` stream (play/pause/seek/config) |
 
+The demo API retains metadata for the 256 most recently used analysis handles
+per worker. A restart or eviction makes the handle unavailable (HTTP 404).
+The backend demo discards uploaded video bytes after multipart parsing.
+For multiple workers, use a shared store or route each handle to its original worker.
+
 The `InferenceResult` payload (per-frame action, handoff intent, 2D/3D pose, object,
 trajectory, robot action) is identical in the Pydantic schema and the TypeScript type —
 see `backend/app/schemas.py` and `frontend/src/types.ts`.
