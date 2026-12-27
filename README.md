@@ -300,7 +300,7 @@ cd backend && source .venv/bin/activate
 # build → extract → split → validate
 python scripts/create_dataset_manifest.py --demo --out data/manifest.csv
 python scripts/extract_keypoints.py        --manifest data/manifest.csv --out data/keypoints
-python scripts/split_dataset.py            --manifest data/manifest.csv --out data/splits
+python scripts/split_dataset.py            --manifest data/manifest.csv --out data/splits --by-subject
 python scripts/validate_dataset.py         --manifest data/manifest.csv --keypoints data/keypoints
 
 # evaluation metrics (synthetic demo data with --demo)
@@ -317,9 +317,12 @@ Collecting your own clips: [docs/DATASET.md](docs/DATASET.md).
 ## Tests
 
 ```bash
-cd backend && source .venv/bin/activate && pytest -q     # API + demo-engine tests (8)
-cd frontend && npm test                                   # vitest demo-engine tests (11)
-cd frontend && npm run build                              # type-check + production build
+(
+  cd backend && source .venv/bin/activate &&
+    python -m pip install -r requirements-test.txt &&
+    python -m pytest -q
+)
+(cd frontend && npm test && npm run build)
 ```
 
 ---

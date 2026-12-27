@@ -20,19 +20,21 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-test.txt
 
       - name: Install dependencies (demo mode — no ML stack)
-        run: pip install -r requirements.txt
+        run: python -m pip install -r requirements-test.txt
 
       - name: Run tests
-        run: pytest -q
+        run: python -m pytest -q
 
       - name: Dataset + eval smoke (stdlib only, --demo)
         run: |
           python scripts/create_dataset_manifest.py --demo --out data/manifest.csv
           python scripts/extract_keypoints.py --manifest data/manifest.csv --out data/keypoints
-          python scripts/split_dataset.py --manifest data/manifest.csv --out data/splits
+          python scripts/split_dataset.py --manifest data/manifest.csv --out data/splits --by-subject
           python scripts/validate_dataset.py --manifest data/manifest.csv --keypoints data/keypoints
           python eval/action_accuracy.py --demo
           python eval/handoff_prf.py --demo
