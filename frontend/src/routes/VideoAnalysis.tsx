@@ -11,7 +11,7 @@ import { PlayButton } from "../components/PlayButton";
 import { useScrub } from "../hooks/useScrub";
 import { useStream } from "../hooks/useStream";
 import { useLivePose } from "../hooks/useLivePose";
-import { api } from "../lib/api";
+import { api, backendEnabled } from "../lib/api";
 
 const ACT_COLOR: Record<string, string> = {
   idle: "#8893a3",
@@ -81,6 +81,10 @@ export function VideoAnalysis() {
   async function handleFile(file: File) {
     setFileName(file.name);
     setVideoUrl(URL.createObjectURL(file));
+    if (!backendEnabled()) {
+      setState("fallback");
+      return;
+    }
     setState("analyzing");
     try {
       const res = await api.analyzeVideo(file);

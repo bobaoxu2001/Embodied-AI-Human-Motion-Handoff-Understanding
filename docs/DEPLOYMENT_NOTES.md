@@ -1,25 +1,23 @@
 # Deployment notes
 
-Honest description of what is actually deployed, and how to add a real backend later.
+## Vercel static demo
 
-## What the live site is
+The [public demo](https://embodied-handoff-perception.vercel.app/) serves the Vite
+single-page app. The root `vercel.json` explicitly selects the Other preset
+(`framework: null`) to override the project's former Services preset. It publishes
+`frontend/dist` and rewrites client-side routes such as `/analyze` to `/index.html`.
+The build has no FastAPI service, model weights or WebSocket server.
 
-**https://embodied-handoff-perception.vercel.app/** is a **static frontend** (Vite SPA on
-Vercel). It includes:
+Set `VITE_STATIC_DEMO=true` at build time for this site. The demo timeline and
+scenarios run in the browser. Selecting a clip uses a local object URL and skips
+both the analysis upload and the stream connection. Browser MediaPipe may download
+its code and model assets. If these are unavailable, the simulated overlay remains
+available.
 
-- the full dark robotics-lab UI and the **demo-mode** simulated timeline/inference,
-- **browser-side real MediaPipe** pose on uploaded video (client-side, no upload),
-- a graceful **demo fallback** when no backend is reachable.
-
-**There is no FastAPI backend on the live site.** Verified: `GET /api/health` on the
-deployed URL returns the SPA's `index.html` (HTTP 200, `content-type: text/html`), **not**
-FastAPI JSON — the catch-all SPA rewrite serves it. So:
-
-- ✅ "Live demo = static app + browser MediaPipe + demo fallback" — accurate.
-- ❌ Do **not** claim the deployed site runs FastAPI, the WebSocket stream, or trained
-  models. Those run **locally**.
-
-`vercel.json` is a static build (`outputDirectory: frontend/dist`) with an SPA rewrite.
+After a deployment, check that `/` and a direct visit to `/analyze` load the app.
+The SPA fallback may serve HTML with status 200 at `/api/health` and
+`/_/backend/api/health`. Only a valid JSON health response establishes API
+availability. The static demo should make no `/api/*` or `/ws/stream` requests.
 
 ## Running the backend (local)
 
@@ -30,8 +28,10 @@ uvicorn app.main:app --reload --port 8000
 # REST: http://127.0.0.1:8000/api/health   WS: ws://127.0.0.1:8000/ws/stream
 ```
 
-With `npm run dev`, the Vite dev server proxies `/api` and `/ws` to it, so the local app
-exercises the real REST + WebSocket paths.
+Leave `VITE_STATIC_DEMO` unset for backend-enabled builds. With `npm run dev`, Vite
+proxies `/api` and `/ws` to the local backend. Selecting a video also sends it to
+`POST /api/analyze-video` in this mode. Failed requests and non-JSON responses
+fall back to the built-in demo.
 
 ## Adding a real backend deployment (later)
 

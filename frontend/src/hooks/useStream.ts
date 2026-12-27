@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { backendEnabled } from "../lib/api";
 import type { InferenceResult } from "../types";
 
 // Connects to the backend WebSocket streaming-inference endpoint (/ws/stream)
@@ -23,12 +24,13 @@ function wsUrl(): string {
 }
 
 export function useStream(enabled = true): StreamControls {
-  const [status, setStatus] = useState<StreamStatus>(enabled ? "connecting" : "offline");
+  const connect = enabled && backendEnabled();
+  const [status, setStatus] = useState<StreamStatus>(connect ? "connecting" : "offline");
   const [frame, setFrame] = useState<InferenceResult | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
-    if (!enabled) {
+    if (!connect) {
       setStatus("offline");
       return;
     }
@@ -61,7 +63,7 @@ export function useStream(enabled = true): StreamControls {
       wsRef.current = null;
       ws.close();
     };
-  }, [enabled]);
+  }, [connect]);
 
   const send = (msg: Record<string, unknown>) => {
     const ws = wsRef.current;

@@ -108,10 +108,11 @@ npm run dev
 Open the app, click **Launch dashboard →**, and scrub the timeline. The frontend works
 **even if the backend is down** — it falls back to a built-in demo engine. On the
 *Video analysis* page, **upload your own video** to run **real 2D body & hand pose
-inference in the browser** (MediaPipe / WASM — the video never leaves your device); the
+inference in the browser** (MediaPipe / WASM). The
 overlay and action/handoff cards then reflect the real detection (action & intent are
-honest heuristics over the real pose, labelled as such). This runs on the static
-deployment too, with no backend required.
+honest heuristics over the real pose, labelled as such). The static Vercel build
+sets `VITE_STATIC_DEMO=true` to keep clips on the device. The default local setup
+also posts selected clips to the analysis API through the Vite proxy.
 
 ### 3) Demo mode is the default
 
@@ -169,7 +170,7 @@ Honest summary of what data is where. Full detail:
   **demo-mode simulated**; `extract_keypoints.py` falls back to **synthetic keypoints**
   when MediaPipe/OpenCV aren't installed. Labelled `DEMO MODE` throughout.
 - **Real, today:** uploading a video on *Video analysis* runs **real client-side MediaPipe**
-  2D body+hand pose **in your browser** (no backend, no upload).
+  2D body+hand pose **in your browser**. The static demo skips video uploads.
 - **Self-recorded MVP (planned primary set):** 120–180 short clips across
   `idle · walking · reaching · grasping · placing · pointing · handoff` — video-level labels
   first, segment-level later. Capture protocol + pipeline:

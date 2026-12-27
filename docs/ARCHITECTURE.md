@@ -96,9 +96,9 @@ The WebSocket endpoint (`app/streaming.py`) pushes one `InferenceResult` per fra
 at the clip FPS — true realtime instead of per-frame REST polling. It accepts
 `play` / `pause` / `seek` / `config` control messages; the frontend `useStream`
 hook (`frontend/src/hooks/useStream.ts`) consumes it and the *Video analysis*
-page shows a live stream card. If the socket is unreachable (e.g. the static
-Vercel deploy) the UI stays on its local demo engine — same graceful-degradation
-contract as the REST client.
+page shows a live stream card. If the socket is unreachable, the UI stays on its
+local demo engine. The static Vercel build sets `VITE_STATIC_DEMO=true` to skip
+the socket connection and REST requests entirely.
 
 ## Client-side real inference (browser MediaPipe)
 
@@ -109,8 +109,8 @@ landmarkers per frame on the `<video>`, and `components/LivePoseOverlay.tsx` dra
 real landmarks (aligned via a video-intrinsic `viewBox` + `object-contain`). The
 downstream action / handoff-intent values are **honest heuristics over the real pose**
 (the learned stages still need trained weights) and are labelled accordingly in the UI.
-This needs no backend and no upload — the video stays on the device — so it works on the
-static Vercel deploy.
+The static demo keeps video on the device. Backend-enabled builds also send
+selected clips to the analysis API, independently of browser pose detection.
 
 ## Future work
 

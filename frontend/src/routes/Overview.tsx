@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { LabBackground } from "../components/LabBackground";
 import { DATASET_STATS } from "../data/demo";
+import { backendEnabled } from "../lib/api";
 
 // Why-this-matters / project background (#4) — HRI scenario + value.
 const BACKGROUND = [
@@ -213,7 +214,10 @@ export function Overview() {
               Try it with your own video
             </div>
             <div className="text-[13.5px] text-muted mt-1">
-              Runs real 2D body &amp; hand pose detection <span className="text-ink">in your browser</span> (MediaPipe) — your video never leaves your device.
+              Runs real 2D body &amp; hand pose detection <span className="text-ink">in your browser</span> (MediaPipe)
+              {backendEnabled()
+                ? ". Selecting a video also sends it to the analysis API."
+                : " — your video never leaves your device."}
             </div>
           </div>
           <button
